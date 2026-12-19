@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from juntagrico.entity.jobs import Assignment
 from juntagrico.entity.member import Member
+from juntagrico.entity.membership import Membership
 from juntagrico.entity.subtypes import SubscriptionType
 from juntagrico.mailer import membernotification
 from juntagrico.tests import JuntagricoTestCase
@@ -134,6 +135,16 @@ class OverrideTests(JuntagricoTestCase):
         self.client.post(reverse('cancel'), {'account': 'False'})
         self.member.refresh_from_db()
         self.assertIsNotNone(self.member.cancellation_date)
+
+    def test_manage_account_page(self):
+        # opened by the member search; must not link to the disabled membership admin
+        admin = self.create_member('account-manager@email.org').user
+        admin.is_staff = admin.is_superuser = True
+        admin.save()
+        Membership.objects.get_or_create(account=self.member)
+        self.client.force_login(admin)
+        response = self.client.get(reverse('manage-account-single', args=[self.member.pk]))
+        self.assertContains(response, self.member.last_name)
 
     def test_member_pages(self):
         self.client.force_login(self.member.user)
