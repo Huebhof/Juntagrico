@@ -34,4 +34,9 @@ class HuebhofConfig(AppConfig):
 
         from juntagrico.forms import RegisterMemberForm
         RegisterMemberForm.agb_label = staticmethod(agb_label)
+        # juntagrico >= 2.1 only shows the consent checkbox if this list is not empty
+        # and does not consider EXTRA_SUB_INFO for it
+        RegisterMemberForm.get_documents = staticmethod(
+            lambda: [('die Vereinbarung für einen Ernteanteil', Config.extra_sub_info())]
+        )
         

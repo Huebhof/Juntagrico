@@ -3,8 +3,8 @@
 {% load juntagrico.config %}
 {% block content %}
 {% config "organisation_name" as c_organisation_name %}
-{% blocktrans %}Klicke bitte auf den Bestätigungslink:
-{{ serverurl }}/my/confirm/{{ hash }}{% endblocktrans %}
+{% blocktrans %}Klicke bitte auf den Bestätigungslink:{% endblocktrans %}
+{{ server_url }}{% url 'confirm' recipient.get_hash %}
 
 {% blocktrans trimmed %}
 Bis bald und liebe Grüsse das {{ c_organisation_name }}-Team

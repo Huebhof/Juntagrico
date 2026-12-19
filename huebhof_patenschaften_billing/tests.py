@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.core import mail
 from django.urls import resolve, reverse
 
+from juntagrico.entity.subs import SubscriptionSurcharge
 from juntagrico_billing.models.bill import Bill, BillItem, BillItemType, BusinessYear
 from juntagrico_billing.models.settings import Settings
 from juntagrico_billing.util.billing import recalc_bill
@@ -126,17 +127,26 @@ class BillingTests(SponsorshipTestCase):
             reverse('admin:huebhof_patenschaften_sponsorship_change', args=[self.s_tree.id])), bill_url)
         self.assertContains(self.client.get(reverse('sponsorships-edit', args=[self.s_tree.id])), bill_url)
 
+    def test_surcharges_are_billed(self):
+        SubscriptionSurcharge.objects.create(subscription=self.sub, date=datetime.date(2026, 5, 1),
+                                             amount=Decimal('33'), description='Aufpreis')
+        self.client.force_login(self.admin.user)
+        self.client.post(reverse('jb:bills-setyear'), {'year': '2026'})
+        self.assertEqual(self.client.get(reverse('jb:pending-bills-list')).status_code, 200)
+        self.client.post(reverse('jb:bills-generate'))
+        self.assertEqual(BillItem.objects.get(surcharge__description='Aufpreis').amount, 33.0)
+
     def test_recalc_adds_sponsorships(self):
         bill = Bill.objects.create(business_year=self.year, member=self.member4, amount=0.0,
                                    bill_date=datetime.date(2026, 1, 1), booking_date=datetime.date(2026, 1, 1))
         self.client.force_login(self.admin.user)
         next_url = reverse('admin:juntagrico_billing_bill_change', args=[bill.id])
-        response = self.client.get(reverse('jb:bill-recalc', args=[bill.id]) + '?next=' + next_url)
+        response = self.client.post(reverse('jb:bill-recalc', args=[bill.id]), {'next': next_url})
         self.assertRedirects(response, next_url)
         bill.refresh_from_db()
         self.assertEqual(bill.amount, 170.0)
         # a second time changes nothing
-        self.client.get(reverse('jb:bill-recalc', args=[bill.id]))
+        self.client.post(reverse('jb:bill-recalc', args=[bill.id]))
         bill.refresh_from_db()
         self.assertEqual(bill.items.count(), 2)
 
@@ -192,7 +202,7 @@ class FullAnnualFeeTests(SponsorshipTestCase):
         s.end_date = datetime.date(2026, 6, 30)
         s.save()
         self.client.force_login(self.admin.user)
-        self.client.get(reverse('jb:bill-recalc', args=[bill.id]))
+        self.client.post(reverse('jb:bill-recalc', args=[bill.id]))
         bill.refresh_from_db()
         self.assertEqual(bill.items.count(), 1)
         self.assertEqual(bill.amount, 120.0)
@@ -222,7 +232,7 @@ class BilledOverviewTests(SponsorshipTestCase):
         self.client.force_login(self.admin.user)
         response = self.client.get(reverse('sponsorships-manage'))
         self.assertContains(response, 'Verrechnet Laufend')
-        self.assertContains(response, '<th class="text-right">120 CHF</th>', html=False)
+        self.assertContains(response, '<th class="text-right">CHF 120</th>', html=False)
 
 
 class NoProRataDisplayTests(SponsorshipTestCase):
@@ -237,7 +247,7 @@ class NoProRataDisplayTests(SponsorshipTestCase):
         mail.outbox.clear()
         self.client.post(reverse('sponsorships-mine'), {f'type_{self.tree.id}': 2})
         body = mail.outbox[0].body
-        self.assertIn('Baumpatenschaft: 120 CHF pro Jahr', body)
+        self.assertIn('Baumpatenschaft: CHF 120 pro Jahr', body)
         self.assertNotIn('anteilig', body)
         self.client.force_login(self.admin.user)
         session = self.client.session
