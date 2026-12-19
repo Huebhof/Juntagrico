@@ -256,6 +256,8 @@ BUSINESS_YEAR_START = {"day": 1, "month": 1} # Defining the start of the busines
 BUSINESS_YEAR_CANCELATION_MONTH = 9 # The date until you can cancel your subscriptions
 MEMBERSHIP_END_MONTH = 12
 MEMBERSHIP_END_NOTICE_PERIOD = 3
+# Separate memberships (new in juntagrico 2.1) stay off: every account is a member, as in 2.0
+MEMBERSHIP = {'enable': False}
 
 """
 Shares
@@ -271,24 +273,20 @@ ASSIGNMENT_UNIT = "HOURS"
 """
 Appearance
 """
-VOCABULARY = {
-    'member': 'Mitglied',
-    'member_pl' : 'Mitglieder',
-    'assignment' : 'Arbeitseinsatz',
-    'assignment_pl' : 'Arbeitseinsätze',
-    'share' : 'Anteilschein',
-    'share_pl' : 'Anteilscheine',
-    'subscription' : 'Ernteanteil',
-    'subscription_pl' : 'Ernteanteile',
-    'co_member' : 'Mitabonnent:in',
-    'co_member_pl' : 'Mitabonnenten:innen',
-    'price' : 'Betriebsbeitrag',
-    'member_type' : 'Mitglied',
-    'member_type_pl' : 'Mitglieder',
-    'depot' : 'Depot',
-    'depot_pl' : 'Depots',
-    'package': 'Tasche',
-}
+# The helper derives articles and cases from the gender (m, f, n)
+VOCABULARY = defaults.german(
+    account=('Mitglied', 'Mitglieder', 'n'),
+    assignment=('Arbeitseinsatz', 'Arbeitseinsätze', 'm'),
+    share=('Anteilschein', 'Anteilscheine', 'm'),
+    subscription=('Ernteanteil', 'Ernteanteile', 'm'),
+    co_member=('Mitabonnent:in', 'Mitabonnent:innen', 'm'),
+    member_type=('Mitglied', 'Mitglieder', 'n'),
+    membership=('Mitgliedschaft', 'Mitgliedschaften', 'f'),
+    depot=('Depot', 'Depots', 'n'),
+    a_subscription_dat='einem Ernteanteil',
+    price='Betriebsbeitrag',
+    package='Tasche',
+)
 STYLES = {'static': ['/huebhof/css/customize.css']}
 FAVICON = "/static/huebhof/img/huebhof_33x33.ico"
 IMAGES = {'status_100': '/static/huebhof/img/karotte_voll.png',

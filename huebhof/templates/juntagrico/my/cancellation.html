@@ -1,0 +1,11 @@
+{% extends "juntagrico/my/cancellation.html" %}
+{# "Konto" instead of "Mitglied" on this page only, see huebhof/apps.py #}
+{% block content %}
+    {# juntagrico only hides the bank details by script if there are shares to cancel #}
+    {% if not form.shares and not form.iban.errors and not form.addr_street.errors and not form.addr_zipcode.errors and not form.addr_location.errors %}
+        <style>.payback-details { display: none; }</style>
+    {% endif %}
+    {% with vocabulary=form.vocabulary %}
+        {{ block.super }}
+    {% endwith %}
+{% endblock %}

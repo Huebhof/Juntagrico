@@ -32,8 +32,8 @@ class SponsorshipSignupManager(SignupManager):
             return 'cs-sponsorships'
         return next_page
 
-    def apply_subscriptions(self, member, co_members):
-        subscription = super().apply_subscriptions(member, co_members)
+    def apply_subscriptions(self, member):
+        subscription = super().apply_subscriptions(member)
         self._new_sponsorships = services.order(
             member.member, self.get('sponsorships', {}), self.get('sponsorships_years', {}))
         return subscription

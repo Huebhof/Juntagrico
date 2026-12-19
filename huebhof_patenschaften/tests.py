@@ -112,7 +112,7 @@ class SignupTests(SponsorshipTestCase):
         self._rest_until_summary()
         response = self.client.get(reverse('cs-summary'))
         self.assertContains(response, '2 &times; Baumpatenschaft')
-        self.assertContains(response, '240 CHF')
+        self.assertContains(response, 'CHF 240')
         mail.outbox.clear()
         response = self.client.post(reverse('cs-summary'), {'comment': ''})
         self.assertEqual(response.status_code, 302)
@@ -168,7 +168,7 @@ class MemberAreaTests(SponsorshipTestCase):
         self.assertRedirects(response, reverse('sponsorships-mine'))
         self.assertEqual(Sponsorship.objects.filter(member=self.member).active().count(), 2)
         response = self.client.get(reverse('sponsorships-mine'))
-        self.assertContains(response, '100 CHF')
+        self.assertContains(response, 'CHF 100')
 
         s = Sponsorship.objects.filter(member=self.member).first()
         response = self.client.post(reverse('sponsorships-cancel', args=[s.id]))
@@ -307,7 +307,7 @@ class ManagementTests(SponsorshipTestCase):
         self.assertContains(response, f'<option value="{self.member2.id}" selected>')
         # buttons with exactly one style each (no btn-primary mixed in)
         self.assertContains(response, 'class="btn btn-outline-success"')
-        self.assertNotContains(response, 'btn-primary')
+        self.assertNotRegex(response.content.decode(), r'class="[^"]*btn-primary[^"]*btn-outline|class="[^"]*btn-outline[^"]*btn-primary')
         mail.outbox.clear()
         response = self.client.post(reverse('sponsorships-create'), {
             'member': self.member2.id, 'type': self.tree.id, 'quantity': 3, 'custom_annual_fee': '',
@@ -336,7 +336,7 @@ class ManagementTests(SponsorshipTestCase):
         url = reverse('sponsorships-edit', args=[s.id])
         response = self.client.get(url)
         self.assertContains(response, 'Kündigen')
-        self.assertContains(response, 'Leer: Jahresbeitrag des Typs, zurzeit 120 CHF.')
+        self.assertContains(response, 'Leer: Jahresbeitrag des Typs, zurzeit CHF 120.')
         response = self.client.post(url, {'type': self.tree.id, 'custom_annual_fee': '100',
                                            'order_date': s.order_date.isoformat(),
                                            'activation_date': s.activation_date.isoformat(), 'notes': 'Rabatt'})
@@ -738,7 +738,7 @@ class ExportTests(SponsorshipTestCase):
                                    custom_annual_fee=Decimal('80'), notes='Sonderpreis')
         self.client.force_login(self.admin.user)
         response = self.client.get(reverse('sponsorships-manage'), {'status': 'custom_fee'})
-        self.assertContains(response, 'Sonderpreis, Typ: 120 CHF')
+        self.assertContains(response, 'Sonderpreis, Typ: CHF 120')
         self.assertContains(response, 'Mit Sonderpreis <span class="badge badge-secondary">1</span>')
         self.assertNotContains(response, 'nur bestellt')
         content = self.client.get(reverse('sponsorships-export'), {'status': 'custom_fee', 'format': 'csv'}).content

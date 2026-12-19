@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from juntagrico_billing import views as jb_views
 from juntagrico_billing.models.bill import Bill, BusinessYear
-from juntagrico_billing.util.billing import create_bills_for_items, get_billable_subscription_parts, \
+from juntagrico_billing.util.billing import create_bills_for_items, get_billable_items, \
     group_billables_by_member, recalc_bill
 
 from huebhof_patenschaften import services
@@ -29,7 +29,7 @@ def pending_bills(request):
     business_years, selected_year = jb_views.get_years_and_selected(request)
     pending = []
     if selected_year:
-        parts_per_member = group_billables_by_member(get_billable_subscription_parts(selected_year))
+        parts_per_member = group_billables_by_member(get_billable_items(selected_year))
         sponsorships_per_member = billing.by_member(billing.billable(selected_year))
         members = list(parts_per_member) + [m for m in sponsorships_per_member if m not in parts_per_member]
         for member in members:
@@ -58,12 +58,13 @@ def bills_generate(request):
     """First the subscription bills (juntagrico_billing), then add the sponsorships to them,
     so that every member gets one bill."""
     year = BusinessYear.objects.by_name(request.session['bills_businessyear'])
-    create_bills_for_items(get_billable_subscription_parts(year), year, date.today())
+    create_bills_for_items(get_billable_items(year), year, date.today())
     billing.create_bills(year, billing.billable(year))
     return redirect(reverse('jb:unpublished-bills-list'))
 
 
 @permission_required('juntagrico.is_book_keeper')
+@require_POST
 @transaction.atomic
 def bill_recalc(request, bill_id):
     """Recalculation like juntagrico_billing, additionally for the sponsorships."""
@@ -71,7 +72,7 @@ def bill_recalc(request, bill_id):
     recalc_bill(bill)
     billing.recalc(bill)
 
-    next_url = request.GET.get('next')
+    next_url = request.POST.get('next')
     if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
         next_url = reverse('admin:juntagrico_billing_bill_change', args=[bill.id])
     return redirect(next_url)
