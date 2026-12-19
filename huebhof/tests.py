@@ -111,6 +111,30 @@ class OverrideTests(JuntagricoTestCase):
         membernotification.job_signup(self.member, self.job1, 1)
         self.assertIn(str(self.member), mail.outbox[-1].body)
 
+    def test_cancellation_keeps_account_by_default(self):
+        self.client.force_login(self.member.user)
+        response = self.client.get(reverse('cancel'))
+        self.assertContains(response, 'Konto löschen')
+        self.assertContains(response, 'Konto behalten')
+        self.assertContains(response, 'Ernteanteil kündigen')
+        self.assertNotContains(response, 'Mitglied löschen')
+        self.assertNotContains(response, 'Mitglied behalten')
+        form = response.context['form']
+        self.assertIs(form['account'].initial, True)
+        # without shares, bank details are neither shown nor required
+        self.assertContains(response, '.payback-details { display: none; }')
+        self.assertNotIn('required', str(form['iban']))
+        # submit the page unchanged
+        data = {name: form[name].initial for name in form.fields if form[name].initial is not None}
+        self.assertRedirects(self.client.post(reverse('cancel'), data), reverse('subscription-landing'),
+                             fetch_redirect_response=False)
+        self.member.refresh_from_db()
+        self.assertIsNone(self.member.cancellation_date)
+        # deleting the account is still possible
+        self.client.post(reverse('cancel'), {'account': 'False'})
+        self.member.refresh_from_db()
+        self.assertIsNotNone(self.member.cancellation_date)
+
     def test_member_pages(self):
         self.client.force_login(self.member.user)
         for name in ('home', 'subscription-landing', 'profile', 'cancel', 'jobs', 'areas', 'sponsorships-mine'):

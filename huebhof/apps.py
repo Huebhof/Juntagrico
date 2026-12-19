@@ -39,4 +39,26 @@ class HuebhofConfig(AppConfig):
         RegisterMemberForm.get_documents = staticmethod(
             lambda: [('die Vereinbarung für einen Ernteanteil', Config.extra_sub_info())]
         )
-        
+
+        from juntagrico.context_processors import Vocabulary
+        from juntagrico.forms.account import CancellationForm
+
+        # leaving or canceling a subscription must not delete the account unless explicitly chosen
+        account_field = CancellationForm.base_fields['account']
+        account_field.choices = [
+            (False, _('Konto nach der Kündigung löschen')),
+            (True, _('Konto behalten')),
+        ]
+        account_field.initial = True
+        CancellationForm.vocabulary = property(lambda form: Vocabulary(member='Konto'))
+
+        # bank details are only needed to pay back shares, so do not demand them if there are none
+        original_init = CancellationForm.__init__
+
+        def init_without_bank_details(form, *args, **kwargs):
+            original_init(form, *args, **kwargs)
+            if 'shares' not in form.fields:
+                for name in ('iban', 'addr_street', 'addr_zipcode', 'addr_location'):
+                    form.fields[name].required = False
+
+        CancellationForm.__init__ = init_without_bank_details
