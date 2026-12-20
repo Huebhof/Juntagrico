@@ -321,9 +321,9 @@ BATCH_MAILER = {
     'wait_time': 65
 }
 
-# Allows editing mail templates in the admin. Their code field is executed as
+# Set to True to edit mail templates in the admin. Their code field is executed as
 # Python on the server: grant add/change permission to trusted accounts only.
-UNLOCK_MAILTEMPLATES = True
+UNLOCK_MAILTEMPLATES = False
 
 """
 HUEBLIKUM EXPORT
